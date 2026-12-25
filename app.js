@@ -26,6 +26,7 @@
     check: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>',
     snowflake: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5L4.9 17.5M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>',
     pine: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 6 10h3.5L5 17h14l-4.5-7H18L12 2zM12 17v5"/></svg>',
+    gift: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
     sparkle: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4L12 2z"/></svg>',
     zoom: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>'
   };
@@ -86,6 +87,8 @@
     bookingDate: '',
     bookingNote: '',
     showWechatModal: false,
+    showGiftModal: false,
+    snowEnabled: true,
     wechatContextCode: '',
     toastMsg: '',
     toastTimer: null
@@ -376,30 +379,181 @@
     return Boolean(window.SB_CHRISTMAS_THEME);
   }
 
+  function renderSantaHatSvg() {
+    if (!isChristmasMode()) return '';
+    return `
+      <svg class="sb-santa-hat" viewBox="0 0 36 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M5 22C7 11 16 4 27 8C24 12 24 16 25 21Z" fill="#a82430" stroke="#f7e4b6" stroke-width="0.9"/>
+        <path d="M27 8C30 9.5 31.5 13 30 16" stroke="#a82430" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="30.5" cy="17.5" r="3.4" fill="#fffaf0" stroke="#e4d6b7" stroke-width="0.8"/>
+        <rect x="3" y="20" width="23.5" height="6" rx="3" fill="#fffaf0" stroke="#e4d6b7" stroke-width="0.8"/>
+      </svg>
+    `;
+  }
+
   function renderXmasRibbon() {
     if (!isChristmasMode()) return '';
     return `
       <div class="sb-xmas-ribbon" role="banner">
         <span class="sb-xmas-ribbon-star">${ICONS.pine}</span>
         <span>${esc(t('xmasRibbon'))}</span>
-        <span class="sb-xmas-ribbon-star">${ICONS.sparkle}</span>
+        <span class="sb-xmas-ribbon-actions">
+          <button type="button" class="sb-xmas-mini-btn gift" data-action="open-gift">
+            <span class="sb-gift-wiggle">${ICONS.gift}</span>
+            <span>${esc(t('giftBtnLabel'))}</span>
+          </button>
+          <button type="button" class="sb-xmas-mini-btn" data-action="toggle-snow">
+            ${ICONS.snowflake}
+            <span>${esc(state.snowEnabled ? t('snowOn') : t('snowOff'))}</span>
+          </button>
+        </span>
+      </div>
+    `;
+  }
+
+  function renderFairyLights() {
+    if (!isChristmasMode()) return '';
+    const colors = ['gold', 'ruby', 'cream', 'gold', 'pine', 'ruby', 'cream', 'gold', 'ruby', 'cream', 'pine', 'gold', 'ruby', 'cream', 'gold', 'ruby'];
+    return `<div class="sb-xmas-lights" aria-hidden="true">${colors.map((c) => `<span class="sb-bulb ${c}"></span>`).join('')}</div>`;
+  }
+
+  function renderHangingOrnaments() {
+    if (!isChristmasMode()) return '';
+    return `
+      <div class="sb-xmas-ornaments" aria-hidden="true">
+        <svg class="sb-ornament o1" viewBox="0 0 40 110" fill="none">
+          <line x1="20" y1="0" x2="20" y2="56" stroke="#f7e4b6" stroke-width="1.3"/>
+          <rect x="15" y="54" width="10" height="6" rx="2" fill="#d8b05c"/>
+          <circle cx="20" cy="78" r="18" fill="url(#sb-orb-red)" stroke="#f7e4b6" stroke-width="1.2"/>
+          <path d="M12 73c4-5 12-5 16 0" stroke="rgba(255,244,214,0.65)" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M20 71l1.5 4.2 4.3 1.5-4.3 1.5L20 82.5l-1.5-4.3-4.3-1.5 4.3-1.5z" fill="#f7e4b6"/>
+          <defs><radialGradient id="sb-orb-red" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#d44553"/><stop offset="100%" stop-color="#74151e"/></radialGradient></defs>
+        </svg>
+        <svg class="sb-ornament o2" viewBox="0 0 36 88" fill="none">
+          <line x1="18" y1="0" x2="18" y2="42" stroke="#f7e4b6" stroke-width="1.2"/>
+          <rect x="14" y="40" width="8" height="5" rx="1.5" fill="#f7e4b6"/>
+          <circle cx="18" cy="60" r="15" fill="url(#sb-orb-gold)" stroke="#fff3d4" stroke-width="1"/>
+          <circle cx="13" cy="55" r="3" fill="rgba(255,255,255,0.45)"/>
+          <defs><radialGradient id="sb-orb-gold" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fcebc1"/><stop offset="100%" stop-color="#a88134"/></radialGradient></defs>
+        </svg>
+        <svg class="sb-ornament o3" viewBox="0 0 42 122" fill="none">
+          <line x1="21" y1="0" x2="21" y2="66" stroke="#f7e4b6" stroke-width="1.3"/>
+          <rect x="16" y="64" width="10" height="6" rx="2" fill="#f7e4b6"/>
+          <circle cx="21" cy="88" r="19" fill="url(#sb-orb-gold2)" stroke="#fff3d4" stroke-width="1.2"/>
+          <path d="M21 80l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" fill="#8f222c"/>
+          <defs><radialGradient id="sb-orb-gold2" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fff0ca"/><stop offset="100%" stop-color="#b48938"/></radialGradient></defs>
+        </svg>
+        <svg class="sb-ornament o4" viewBox="0 0 36 82" fill="none">
+          <line x1="18" y1="0" x2="18" y2="38" stroke="#f7e4b6" stroke-width="1.2"/>
+          <rect x="14" y="36" width="8" height="5" rx="1.5" fill="#d8b05c"/>
+          <circle cx="18" cy="55" r="14" fill="url(#sb-orb-red2)" stroke="#f7e4b6" stroke-width="1"/>
+          <circle cx="13" cy="50" r="2.8" fill="rgba(255,255,255,0.42)"/>
+          <defs><radialGradient id="sb-orb-red2" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#db4d5b"/><stop offset="100%" stop-color="#78151f"/></radialGradient></defs>
+        </svg>
       </div>
     `;
   }
 
   function renderSnowLayer() {
-    if (!isChristmasMode()) return '';
+    return '';
+  }
+
+  function renderGlobalSnow() {
+    if (!isChristmasMode() || !state.snowEnabled) return '';
     const flakes = [
-      { l: 4, s: 11, d: 11, del: 0 }, { l: 11, s: 8, d: 14, del: 2.2 },
-      { l: 19, s: 13, d: 12, del: 4.1 }, { l: 27, s: 9, d: 15, del: 1.3 },
-      { l: 35, s: 10, d: 10, del: 5.5 }, { l: 44, s: 12, d: 13, del: 3.0 },
-      { l: 53, s: 8, d: 16, del: 0.8 }, { l: 62, s: 13, d: 11.5, del: 6.0 },
-      { l: 71, s: 9, d: 14.5, del: 2.7 }, { l: 79, s: 11, d: 12.5, del: 4.8 },
-      { l: 87, s: 10, d: 13.5, del: 1.8 }, { l: 94, s: 12, d: 11, del: 3.6 }
+      { l: 3, s: 13, d: 13, del: 0, t: 'snow', ch: '&#10052;' },
+      { l: 9, s: 9, d: 17, del: 4.2, t: 'gold', ch: '&#10022;' },
+      { l: 15, s: 15, d: 15, del: 2.1, t: 'snow', ch: '&#10053;' },
+      { l: 22, s: 10, d: 19, del: 7.5, t: 'snow', ch: '&#10052;' },
+      { l: 28, s: 8, d: 14, del: 1.4, t: 'gold', ch: '&#10022;' },
+      { l: 34, s: 14, d: 16, del: 9.0, t: 'snow', ch: '&#10052;' },
+      { l: 41, s: 11, d: 18, del: 5.3, t: 'snow', ch: '&#10053;' },
+      { l: 48, s: 9, d: 15, del: 3.1, t: 'gold', ch: '&#10022;' },
+      { l: 55, s: 15, d: 14, del: 8.2, t: 'snow', ch: '&#10052;' },
+      { l: 61, s: 10, d: 19, del: 0.7, t: 'snow', ch: '&#10053;' },
+      { l: 68, s: 12, d: 16, del: 6.4, t: 'gold', ch: '&#10022;' },
+      { l: 74, s: 14, d: 13.5, del: 2.8, t: 'snow', ch: '&#10052;' },
+      { l: 81, s: 9, d: 17.5, del: 10.1, t: 'snow', ch: '&#10053;' },
+      { l: 87, s: 13, d: 14.5, del: 4.9, t: 'gold', ch: '&#10022;' },
+      { l: 93, s: 11, d: 16, del: 1.9, t: 'snow', ch: '&#10052;' },
+      { l: 97, s: 14, d: 18, del: 7.0, t: 'snow', ch: '&#10053;' }
     ];
-    return `<div class="sb-snow-layer" aria-hidden="true">${flakes.map((f) =>
-      `<span class="sb-flake" style="left:${f.l}%;font-size:${f.s}px;animation-duration:${f.d}s;animation-delay:-${f.del}s;">&#10052;</span>`
+    return `<div class="sb-snow-global" aria-hidden="true">${flakes.map((f) =>
+      `<span class="sb-flake ${f.t}" style="left:${f.l}%;font-size:${f.s}px;animation-duration:${f.d}s;animation-delay:-${f.del}s;">${f.ch}</span>`
     ).join('')}</div>`;
+  }
+
+  function renderWinterFooterSkyline() {
+    if (!isChristmasMode()) return '';
+    return `
+      <svg class="sb-winter-skyline" viewBox="0 0 1200 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M0 58 Q180 28 380 48 T820 42 T1200 50 L1200 70 L0 70 Z" fill="#233822" opacity="0.55"/>
+        <path d="M0 64 Q260 36 560 54 T1020 44 T1200 58 L1200 70 L0 70 Z" fill="#1b2d1a"/>
+        <g fill="#2b4529">
+          <polygon points="95,18 81,46 109,46"/><polygon points="95,30 77,58 113,58"/>
+          <polygon points="130,28 119,52 141,52"/><polygon points="130,38 116,61 144,61"/>
+          <polygon points="1040,14 1024,44 1056,44"/><polygon points="1040,28 1020,57 1060,57"/>
+          <polygon points="1082,26 1070,50 1094,50"/><polygon points="1082,36 1067,60 1097,60"/>
+          <polygon points="610,26 599,50 621,50"/><polygon points="610,36 596,60 624,60"/>
+        </g>
+        <g fill="#f7e4b6">
+          <circle cx="95" cy="16" r="2.6"/><circle cx="91" cy="36" r="1.6"/><circle cx="101" cy="44" r="1.6"/>
+          <circle cx="1040" cy="12" r="2.8"/><circle cx="1034" cy="34" r="1.7"/><circle cx="1047" cy="44" r="1.7"/>
+          <circle cx="610" cy="24" r="2.2"/><circle cx="130" cy="26" r="1.8"/><circle cx="1082" cy="24" r="1.8"/>
+        </g>
+        <g fill="#e04856">
+          <circle cx="98" cy="30" r="1.6"/><circle cx="88" cy="47" r="1.6"/>
+          <circle cx="1044" cy="27" r="1.8"/><circle cx="1032" cy="48" r="1.7"/>
+        </g>
+      </svg>
+    `;
+  }
+
+  function renderGiftModal() {
+    if (!state.showGiftModal) return '';
+    return `
+      <div class="sb-modal-backdrop" data-action="close-gift-backdrop">
+        <div class="sb-modal compact" role="dialog" aria-modal="true" data-stop="1">
+          <div class="sb-gift-modal-head">
+            <button class="sb-close-btn" data-action="close-gift" aria-label="Close">&times;</button>
+            <div style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:rgba(247,228,182,0.18);border:1.5px solid rgba(247,228,182,0.6);color:#f7e4b6;margin:0 auto 10px;">
+              ${ICONS.gift}
+            </div>
+            <h2 style="margin:0 0 4px;font-size:18px;color:#fff8ea;">${esc(t('giftModalTitle'))}</h2>
+            <div style="font-size:12.5px;color:#f7e4b6;">SERENITY BLISS · HOLIDAY VIP PASS</div>
+          </div>
+          <div class="sb-modal-body" style="text-align:center;">
+            <p style="margin:0;font-size:13px;color:var(--sb-muted);">${esc(t('giftModalSub'))}</p>
+            <div class="sb-perk-list">
+              <div class="sb-perk-item">
+                <div class="sb-perk-icon">${ICONS.pin}</div>
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--sb-forest-dark);">${esc(t('perk1Title'))}</div>
+                  <div style="font-size:12px;color:var(--sb-muted);">${esc(t('perk1Sub'))}</div>
+                </div>
+              </div>
+              <div class="sb-perk-item">
+                <div class="sb-perk-icon">${ICONS.video}</div>
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--sb-forest-dark);">${esc(t('perk2Title'))}</div>
+                  <div style="font-size:12px;color:var(--sb-muted);">${esc(t('perk2Sub'))}</div>
+                </div>
+              </div>
+              <div class="sb-perk-item">
+                <div class="sb-perk-icon">${ICONS.sparkle}</div>
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--sb-forest-dark);">${esc(t('perk3Title'))}</div>
+                  <div style="font-size:12px;color:var(--sb-muted);">${esc(t('perk3Sub'))}</div>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="sb-btn sb-btn-wechat" style="width:100%;" data-action="claim-gift">
+              ${ICONS.gift} ${esc(t('giftClaimBtn'))}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   function renderHeader() {
@@ -407,7 +561,7 @@
       <header class="sb-header">
         <div class="sb-container sb-header-inner">
           <button class="sb-brand" data-action="go-home" aria-label="Serenity Bliss Home">
-            <img class="sb-brand-logo" src="${esc(assetUrl('/images/logo-cream.png'))}" alt="Serenity Bliss" />
+            <span class="sb-logo-wrap">${renderSantaHatSvg()}<img class="sb-brand-logo" src="${esc(assetUrl('/images/logo-cream.png'))}" alt="Serenity Bliss" /></span>
             <span class="sb-brand-divider"></span>
             <span class="sb-brand-sub">BANGKOK PRIVATE REALTY</span>
           </button>
@@ -548,7 +702,7 @@
           </div>
           <div class="sb-card-bottom-meta">
             <span class="sb-code-pill">${esc(p.code)}</span>
-            ${p.images.length > 1 ? `<span class="sb-code-pill">${p.images.length} ${state.lang === 'zh' ? '张实拍' : (state.lang === 'th' ? 'รูปจริง' : 'photos')}</span>` : ''}
+            ${isChristmasMode() && p.featured ? `<span class="sb-xmas-bow-badge">${ICONS.sparkle} ${esc(t('holidayPick'))}</span>` : (p.images.length > 1 ? `<span class="sb-code-pill">${p.images.length} ${state.lang === 'zh' ? '张实拍' : (state.lang === 'th' ? 'รูปจริง' : 'photos')}</span>` : '')}
           </div>
         </div>
         <div class="sb-card-body">
@@ -587,7 +741,7 @@
 
     return `
       <section class="sb-hero">
-        ${renderSnowLayer()}
+        ${renderHangingOrnaments()}
         <div class="sb-container sb-hero-grid">
           <div>
             <p class="sb-hero-kicker">${isChristmasMode() ? `${ICONS.pine} ` : ''}${esc(t('heroKicker'))}</p>
@@ -622,6 +776,7 @@
                 <button class="sb-btn sb-btn-outline sb-btn-xs" data-action="copy-wechat">${ICONS.copy}</button>
               </div>
             </div>
+            ${isChristmasMode() ? `<div><button type="button" class="sb-hero-gift-pill" data-action="open-gift"><span class="sb-gift-wiggle">${ICONS.gift}</span><span>${esc(t('giftBtnLabel'))}</span><span>&rarr;</span></button></div>` : ''}
           </div>
 
           ${renderHeroMosaic()}
@@ -783,7 +938,7 @@
         `}
       </main>
 
-      <footer class="sb-footer">
+      <div class="sb-footer-winter-wrap">${renderWinterFooterSkyline()}<footer class="sb-footer">
         <div class="sb-container sb-footer-inner">
           <div style="display:flex;align-items:center;gap:14px;">
             <img src="${esc(assetUrl('/images/logo-cream.png'))}" alt="Serenity Bliss" style="height:40px;width:auto;" />
@@ -798,7 +953,7 @@
             <button class="sb-nav-btn wechat" data-action="open-wechat">${ICONS.qr} ${esc(t('scanQrShort'))}</button>
           </div>
         </div>
-      </footer>
+      </footer></div>
 
       ${state.compareIds.length > 0 ? renderCompareDock() : ''}
 
@@ -1378,12 +1533,15 @@
     const rootEl = document.getElementById('app');
     rootEl.classList.toggle('sb-xmas', isChristmasMode());
     rootEl.innerHTML = `
+      ${renderGlobalSnow()}
       ${renderXmasRibbon()}
       ${renderHeader()}
+      ${renderFairyLights()}
       ${state.view === 'admin' ? renderAdminView() : renderPublicView()}
       ${renderDetailModal()}
       ${renderCompareModal()}
       ${renderWechatModal()}
+      ${renderGiftModal()}
       ${renderLightbox()}
     `;
     bindDynamicInputs();
@@ -1599,7 +1757,7 @@
     if (!actEl) return;
 
     const action = actEl.dataset.action;
-    if ((action === 'close-modal' || action === 'close-wechat-backdrop' || action === 'close-compare-backdrop') && stopEl) return;
+    if ((action === 'close-modal' || action === 'close-wechat-backdrop' || action === 'close-compare-backdrop' || action === 'close-gift-backdrop') && stopEl) return;
 
     if (action === 'toggle-fav') {
       e.stopPropagation();
@@ -1718,6 +1876,19 @@
     }
     else if (action === 'open-wechat') { state.wechatContextCode = actEl.dataset.code || ''; state.showWechatModal = true; render(); }
     else if (action === 'close-wechat' || action === 'close-wechat-backdrop') { state.showWechatModal = false; render(); }
+    else if (action === 'open-gift') { state.showGiftModal = true; render(); }
+    else if (action === 'close-gift' || action === 'close-gift-backdrop') { state.showGiftModal = false; render(); }
+    else if (action === 'toggle-snow') { state.snowEnabled = !state.snowEnabled; render(); }
+    else if (action === 'claim-gift') {
+      const msg = state.lang === 'th'
+        ? `Merry Christmas! ขอรับสิทธิ์บริการพิเศษช่วงคริสต์มาสจาก Serenity Bliss (นัดชมทรัพย์ / วิดีโอคอลดูห้อง) — WeChat: ${state.settings.wechat_id}`
+        : `Merry Christmas! 我想领取 Serenity Bliss 圣诞专属 VIP 看房礼遇（专车/视频带看）— 微信号：${state.settings.wechat_id}`;
+      copyText(msg, t('giftClaimCopied'));
+      state.showGiftModal = false;
+      state.wechatContextCode = 'XMAS-VIP';
+      state.showWechatModal = true;
+      render();
+    }
     else if (action === 'copy-wechat') { copyText(state.settings.wechat_id, t('wechatCopied', { id: state.settings.wechat_id })); }
     else if (action === 'copy-inquiry') {
       const p = state.properties.find((x) => x.id === actEl.dataset.id);
@@ -1774,6 +1945,7 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (state.lightboxSrc) { state.lightboxSrc = ''; render(); }
+      else if (state.showGiftModal) { state.showGiftModal = false; render(); }
       else if (state.showWechatModal) { state.showWechatModal = false; render(); }
       else if (state.showCompareModal) { state.showCompareModal = false; render(); }
       else if (state.detailId) { state.detailId = null; render(); }
