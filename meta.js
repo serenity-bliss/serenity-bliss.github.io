@@ -67,6 +67,8 @@ window.SB_META = {
 
   I18N: {
     zh: {
+      xmasRibbon: 'Merry Christmas & 2027 新年快乐 · Serenity Bliss 曼谷严选房产祝您圣诞安康、喜迎新居',
+      xmasFooter: 'Merry Christmas & Happy New Year 2027 · 圣诞节限定主题',
       heroKicker: 'SERENITY BLISS · BANGKOK PRIVATE REALTY',
       heroTitle: '曼谷严选房源 · 租售一站式私享顾问',
       heroSub: '甄选曼谷核心区公寓、私家泳池别墅、稀缺土地与甲级写字楼。100% 实拍真实房源，支持在中国远程视频看房与曼谷实地专车带看。',
@@ -214,6 +216,8 @@ window.SB_META = {
       dockWechat: '微信'
     },
     th: {
+      xmasRibbon: 'Merry Christmas & Happy New Year 2027 · Serenity Bliss Bangkok ขอให้ทุกท่านพบพื้นที่แห่งความสุขในปีใหม่นี้',
+      xmasFooter: 'Merry Christmas & Happy New Year 2027 · ธีมพิเศษต้อนรับคริสต์มาส',
       heroKicker: 'SERENITY BLISS · BANGKOK PRIVATE REALTY',
       heroTitle: 'คัดสรรบ้าน คอนโด ที่ดิน ออฟฟิศ กรุงเทพฯ',
       heroSub: 'บริการรับฝากขาย-ปล่อยเช่าอสังหาริมทรัพย์กรุงเทพฯ ระดับพรีเมียม คัดทรัพย์จริง ดูแลลูกค้าไทยและจีนผ่าน WeChat โดยตรง พร้อมวิดีโอคอลชมห้องจริง',
@@ -361,6 +365,8 @@ window.SB_META = {
       dockWechat: 'WeChat'
     },
     en: {
+      xmasRibbon: 'Merry Christmas & Happy New Year 2027 · Season\'s Greetings from Serenity Bliss Bangkok',
+      xmasFooter: 'Merry Christmas & Happy New Year 2027 · Holiday Edition',
       heroKicker: 'SERENITY BLISS · BANGKOK PRIVATE REALTY',
       heroTitle: 'Curated Bangkok Residences & Investments',
       heroSub: 'Handpicked condominiums, private pool villas, prime land plots, and Grade-A offices across Bangkok — live video tours & direct WeChat concierge.',

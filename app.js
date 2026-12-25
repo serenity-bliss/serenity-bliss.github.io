@@ -24,6 +24,9 @@
     pin: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
     home: '<svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7.5 9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
     check: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>',
+    snowflake: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5L4.9 17.5M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>',
+    pine: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 6 10h3.5L5 17h14l-4.5-7H18L12 2zM12 17v5"/></svg>',
+    sparkle: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4L12 2z"/></svg>',
     zoom: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>'
   };
 
@@ -369,6 +372,36 @@
     render();
   }
 
+  function isChristmasMode() {
+    return Boolean(window.SB_CHRISTMAS_THEME);
+  }
+
+  function renderXmasRibbon() {
+    if (!isChristmasMode()) return '';
+    return `
+      <div class="sb-xmas-ribbon" role="banner">
+        <span class="sb-xmas-ribbon-star">${ICONS.pine}</span>
+        <span>${esc(t('xmasRibbon'))}</span>
+        <span class="sb-xmas-ribbon-star">${ICONS.sparkle}</span>
+      </div>
+    `;
+  }
+
+  function renderSnowLayer() {
+    if (!isChristmasMode()) return '';
+    const flakes = [
+      { l: 4, s: 11, d: 11, del: 0 }, { l: 11, s: 8, d: 14, del: 2.2 },
+      { l: 19, s: 13, d: 12, del: 4.1 }, { l: 27, s: 9, d: 15, del: 1.3 },
+      { l: 35, s: 10, d: 10, del: 5.5 }, { l: 44, s: 12, d: 13, del: 3.0 },
+      { l: 53, s: 8, d: 16, del: 0.8 }, { l: 62, s: 13, d: 11.5, del: 6.0 },
+      { l: 71, s: 9, d: 14.5, del: 2.7 }, { l: 79, s: 11, d: 12.5, del: 4.8 },
+      { l: 87, s: 10, d: 13.5, del: 1.8 }, { l: 94, s: 12, d: 11, del: 3.6 }
+    ];
+    return `<div class="sb-snow-layer" aria-hidden="true">${flakes.map((f) =>
+      `<span class="sb-flake" style="left:${f.l}%;font-size:${f.s}px;animation-duration:${f.d}s;animation-delay:-${f.del}s;">&#10052;</span>`
+    ).join('')}</div>`;
+  }
+
   function renderHeader() {
     return `
       <header class="sb-header">
@@ -554,9 +587,10 @@
 
     return `
       <section class="sb-hero">
+        ${renderSnowLayer()}
         <div class="sb-container sb-hero-grid">
           <div>
-            <p class="sb-hero-kicker">${esc(t('heroKicker'))}</p>
+            <p class="sb-hero-kicker">${isChristmasMode() ? `${ICONS.pine} ` : ''}${esc(t('heroKicker'))}</p>
             <h1 class="sb-hero-title">${esc(t('heroTitle'))}</h1>
             <p class="sb-hero-sub">${esc(t('heroSub'))}</p>
 
@@ -754,6 +788,7 @@
           <div style="display:flex;align-items:center;gap:14px;">
             <img src="${esc(assetUrl('/images/logo-cream.png'))}" alt="Serenity Bliss" style="height:40px;width:auto;" />
             <div>
+              ${isChristmasMode() ? `<div class="sb-xmas-footer-greeting">${ICONS.sparkle} ${esc(t('xmasFooter'))}</div>` : ''}
               <div style="color:#fdfcf7;font-weight:600;">Serenity Bliss Bangkok</div>
               <div style="font-size:12px;opacity:0.82;">${esc(t('footerNote'))}</div>
             </div>
@@ -1340,7 +1375,10 @@
   }
 
   function render() {
-    document.getElementById('app').innerHTML = `
+    const rootEl = document.getElementById('app');
+    rootEl.classList.toggle('sb-xmas', isChristmasMode());
+    rootEl.innerHTML = `
+      ${renderXmasRibbon()}
       ${renderHeader()}
       ${state.view === 'admin' ? renderAdminView() : renderPublicView()}
       ${renderDetailModal()}

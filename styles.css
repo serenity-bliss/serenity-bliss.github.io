@@ -993,3 +993,179 @@ img { display: block; max-width: 100%; }
   .sb-adv-panel { grid-template-columns: 1fr 1fr; }
   .sb-adv-panel .span-2 { grid-column: 1 / -1; }
 }
+
+
+/* ==========================================================================
+   Temporary Luxury Christmas Edition (.sb-xmas) — Reversible via 1 flag
+   ========================================================================== */
+.sb-xmas {
+  --sb-xmas-red: #8f222c;
+  --sb-xmas-red-dark: #6e1720;
+  --sb-xmas-gold: #c9a45c;
+  --sb-xmas-gold-bright: #f2dfb3;
+}
+
+.sb-xmas-ribbon {
+  background: linear-gradient(90deg, #6b161f 0%, #8f222c 50%, #6b161f 100%);
+  color: #fbf2de;
+  border-bottom: 1px solid rgba(242, 223, 179, 0.35);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  z-index: 65;
+}
+.sb-xmas-ribbon-star {
+  color: var(--sb-xmas-gold-bright);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.sb-xmas .sb-header {
+  background: rgba(39, 59, 36, 0.97);
+  border-bottom: 1px solid rgba(242, 223, 179, 0.24);
+}
+
+.sb-xmas .sb-hero {
+  background:
+    radial-gradient(circle at 14% 22%, rgba(201, 164, 92, 0.16) 0%, rgba(201, 164, 92, 0) 42%),
+    radial-gradient(circle at 86% 18%, rgba(163, 40, 52, 0.22) 0%, rgba(163, 40, 52, 0) 45%),
+    radial-gradient(circle at 70% 88%, rgba(242, 223, 179, 0.12) 0%, rgba(242, 223, 179, 0) 44%),
+    linear-gradient(135deg, #192918 0%, #2a4227 52%, #345030 100%);
+}
+
+.sb-xmas .sb-hero-kicker {
+  color: var(--sb-xmas-gold-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sb-xmas .sb-trust-item {
+  border-color: rgba(242, 223, 179, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sb-xmas .sb-hero-wechat-bar {
+  border: 1.5px solid rgba(201, 164, 92, 0.55);
+  box-shadow: 0 14px 32px rgba(14, 24, 13, 0.34);
+}
+
+.sb-xmas .sb-mosaic-tile {
+  border-color: rgba(242, 223, 179, 0.32);
+}
+
+.sb-xmas .sb-mosaic-tile.wide .sb-mosaic-tag {
+  background: linear-gradient(135deg, #8f222c 0%, #a62b36 100%);
+  color: #fdf7ea;
+  border: 1px solid rgba(242, 223, 179, 0.45);
+}
+
+.sb-xmas .sb-seg-btn.active {
+  background: linear-gradient(135deg, #2b4428 0%, #3a5336 100%);
+  box-shadow: 0 2px 10px rgba(42, 66, 39, 0.3);
+}
+
+.sb-xmas .sb-search-card {
+  border-color: #d8d5c5;
+  box-shadow: 0 14px 36px rgba(24, 37, 23, 0.11);
+}
+
+.sb-xmas .sb-badge-gold {
+  background: linear-gradient(135deg, #8f222c 0%, #a82b36 100%);
+  color: #fdf8ee;
+}
+
+.sb-xmas .sb-zone-chip.active {
+  background: var(--sb-xmas-red);
+  border-color: var(--sb-xmas-red);
+  color: #fdf8ee;
+}
+
+.sb-xmas .sb-toggle-chip.active {
+  background: var(--sb-xmas-red);
+  border-color: var(--sb-xmas-red);
+  color: #fdf8ee;
+}
+
+.sb-xmas .sb-fab-wechat {
+  background: linear-gradient(135deg, #8f222c 0%, #731922 100%);
+  border-color: rgba(242, 223, 179, 0.45);
+}
+.sb-xmas .sb-fab-wechat:hover {
+  background: linear-gradient(135deg, #a62a35 0%, #831d27 100%);
+}
+
+.sb-xmas .sb-wechat-banner {
+  background: linear-gradient(135deg, #6e1720 0%, #8f222c 48%, #2a4227 100%);
+}
+
+.sb-xmas .sb-footer {
+  background: linear-gradient(180deg, #1b2c1a 0%, #142113 100%);
+  border-top: 2px solid rgba(201, 164, 92, 0.45);
+}
+
+.sb-xmas-footer-greeting {
+  color: var(--sb-xmas-gold-bright);
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Gentle CSS Snowfall Layer (Hero + Subtle Top Drift) */
+.sb-snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.sb-hero .sb-container {
+  position: relative;
+  z-index: 2;
+}
+
+.sb-flake {
+  position: absolute;
+  top: -16px;
+  color: rgba(255, 250, 238, 0.72);
+  user-select: none;
+  animation-name: sb-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes sb-snow-fall {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  88% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(24px, 440px, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-flake {
+    animation: none;
+    display: none;
+  }
+}
