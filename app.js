@@ -89,6 +89,7 @@
     bookingNote: '',
     showWechatModal: false,
     showGiftModal: false,
+    xmasUserEnabled: (() => { try { const v = localStorage.getItem('sb_xmas_pref'); return v === null ? true : v === '1'; } catch { return true; } })(),
     snowEnabled: true,
     musicPlaying: false,
     wishIndex: 0,
@@ -379,7 +380,7 @@
   }
 
   function isChristmasMode() {
-    return Boolean(window.SB_CHRISTMAS_THEME);
+    return Boolean(window.SB_CHRISTMAS_THEME) && state.xmasUserEnabled;
   }
 
   function renderSantaHatSvg() {
@@ -413,6 +414,9 @@
           <button type="button" class="sb-xmas-mini-btn" data-action="toggle-snow">
             ${ICONS.snowflake}
             <span>${esc(state.snowEnabled ? t('snowOn') : t('snowOff'))}</span>
+          </button>
+          <button type="button" class="sb-xmas-mini-btn" data-action="toggle-xmas-theme">
+            <span>${esc(t('xmasToggleOff'))}</span>
           </button>
         </span>
       </div>
@@ -565,76 +569,153 @@
   }
 
 
-  /* Pure Web Audio Celesta Music Box (Zero external files) */
-  let audioCtx = null;
-  let musicTimer = null;
-  let noteCursor = 0;
-  // Gentle "We Wish You a Merry Christmas" + "Jingle Bells" music box notes [freqHz, beats]
-  const XMAS_MELODY = [
-    [392.00, 1], [523.25, 1], [523.25, 0.5], [587.33, 0.5], [523.25, 0.5], [493.88, 0.5],
-    [440.00, 1], [440.00, 1], [440.00, 1],
-    [587.33, 1], [587.33, 0.5], [659.25, 0.5], [587.33, 0.5], [523.25, 0.5],
-    [493.88, 1], [392.00, 1], [392.00, 1],
-    [659.25, 1], [659.25, 0.5], [698.46, 0.5], [659.25, 0.5], [587.33, 0.5],
-    [523.25, 1], [440.00, 1], [392.00, 0.5], [392.00, 0.5],
-    [440.00, 1], [587.33, 1], [493.88, 1], [523.25, 2], [0, 1],
-    [659.25, 1], [659.25, 1], [659.25, 2],
-    [659.25, 1], [659.25, 1], [659.25, 2],
-    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 3], [0, 1]
-  ];
+  /* iOS/WeChat-Safe Polyphonic HTML5 <audio> Christmas Music Box (In-Memory 16-bit WAV, Zero External Files) */
+  let xmasAudioEl = null;
+  let xmasAudioUrl = '';
 
-  function playMusicBoxNote(freq) {
-    if (!audioCtx || !freq) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const overtone = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    const overGain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
-    overtone.type = 'triangle';
-    overtone.frequency.setValueAtTime(freq * 2, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.085, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
-    overGain.gain.setValueAtTime(0.0001, now);
-    overGain.gain.exponentialRampToValueAtTime(0.022, now + 0.01);
-    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-    osc.connect(gain);
-    overtone.connect(overGain);
-    overGain.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    overtone.start(now);
-    osc.stop(now + 1.2);
-    overtone.stop(now + 0.5);
+  function buildChristmasWavUrl() {
+    if (xmasAudioUrl) return xmasAudioUrl;
+    const sampleRate = 22050;
+    const bpm = 128;
+    const beatSec = 60 / bpm;
+
+    const N = {
+      C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+      C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00
+    };
+
+    const events = [];
+    let tBeat = 0;
+    const addMel = (melody) => {
+      for (const [note, dur, chord] of melody) {
+        if (note) events.push([tBeat, Math.max(dur * 1.3, 0.8), note, 0.42]);
+        if (chord) {
+          for (const cn of chord) events.push([tBeat, Math.max(dur * 1.8, 1.5), cn, 0.14]);
+        }
+        tBeat += dur;
+      }
+    };
+
+    // Part 1: We Wish You a Merry Christmas
+    addMel([
+      [N.G4, 1],
+      [N.C5, 1, [N.C4, N.E4]], [N.C5, 0.5], [N.D5, 0.5], [N.C5, 0.5], [N.B4, 0.5],
+      [N.A4, 1, [N.F4, N.A4]], [N.A4, 1], [N.A4, 1],
+      [N.D5, 1, [N.D4, N.G4]], [N.D5, 0.5], [N.E5, 0.5], [N.D5, 0.5], [N.C5, 0.5],
+      [N.B4, 1, [N.G4, N.B4]], [N.G4, 1], [N.G4, 1],
+      [N.E5, 1, [N.C4, N.G4]], [N.E5, 0.5], [N.F5, 0.5], [N.E5, 0.5], [N.D5, 0.5],
+      [N.C5, 1, [N.F4, N.A4]], [N.A4, 1], [N.G4, 0.5], [N.G4, 0.5],
+      [N.A4, 1, [N.D4, N.F4]], [N.D5, 1, [N.G4, N.B4]], [N.B4, 1],
+      [N.C5, 2.5, [N.C4, N.E4, N.G4]], [0, 0.5]
+    ]);
+
+    // Part 2: Jingle Bells Chorus
+    addMel([
+      [N.E5, 1, [N.C4, N.G4]], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1, [N.C4, N.G4]], [N.E5, 1], [N.E5, 2],
+      [N.E5, 1, [N.C4, N.E4]], [N.G5, 1], [N.C5, 1.5], [N.D5, 0.5],
+      [N.E5, 3, [N.C4, N.E4, N.G4]], [0, 1],
+      [N.F5, 1, [N.F4, N.A4]], [N.F5, 1], [N.F5, 1.5], [N.F5, 0.5],
+      [N.F5, 1, [N.C4, N.G4]], [N.E5, 1], [N.E5, 1], [N.E5, 0.5], [N.E5, 0.5],
+      [N.G5, 1, [N.G4, N.B4]], [N.G5, 1], [N.F5, 1], [N.D5, 1],
+      [N.C5, 3, [N.C4, N.E4, N.G4]], [0, 1]
+    ]);
+
+    const totalSec = tBeat * beatSec + 1.2;
+    const numSamples = Math.floor(totalSec * sampleRate);
+    const mix = new Float32Array(numSamples);
+
+    for (const [startB, durB, freq, amp] of events) {
+      const startSample = Math.floor(startB * beatSec * sampleRate);
+      const lenSamples = Math.min(Math.floor((durB * beatSec + 0.9) * sampleRate), numSamples - startSample);
+      const w1 = 2 * Math.PI * freq / sampleRate;
+      const w2 = 2 * Math.PI * (freq * 2) / sampleRate;
+      const w3 = 2 * Math.PI * (freq * 3) / sampleRate;
+      for (let i = 0; i < lenSamples; i++) {
+        const tSec = i / sampleRate;
+        const attack = tSec < 0.008 ? (tSec / 0.008) : 1;
+        const decay = Math.exp(-tSec * 3.1);
+        const bell = Math.sin(w1 * i) * 0.72 + Math.sin(w2 * i) * 0.22 * Math.exp(-tSec * 5.5) + Math.sin(w3 * i) * 0.08 * Math.exp(-tSec * 9.0);
+        mix[startSample + i] += bell * attack * decay * amp;
+      }
+    }
+
+    const delaySamples = Math.floor(0.24 * sampleRate);
+    for (let i = delaySamples; i < numSamples; i++) {
+      mix[i] += mix[i - delaySamples] * 0.22;
+    }
+
+    let peak = 0.001;
+    for (let i = 0; i < numSamples; i++) {
+      const a = Math.abs(mix[i]);
+      if (a > peak) peak = a;
+    }
+    const norm = Math.min(0.88 / peak, 1.35);
+
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+    let offset = 44;
+    for (let i = 0; i < numSamples; i++) {
+      const clamped = Math.max(-1, Math.min(1, mix[i] * norm));
+      view.setInt16(offset, Math.round(clamped * 32767), true);
+      offset += 2;
+    }
+
+    const blob = new Blob([buffer], { type: 'audio/wav' });
+    xmasAudioUrl = URL.createObjectURL(blob);
+    return xmasAudioUrl;
   }
 
-  function scheduleNextMusicNote() {
-    if (!state.musicPlaying) return;
-    const [freq, beats] = XMAS_MELODY[noteCursor % XMAS_MELODY.length];
-    noteCursor++;
-    playMusicBoxNote(freq);
-    musicTimer = setTimeout(scheduleNextMusicNote, beats * 390);
+  function stopMusicBox() {
+    state.musicPlaying = false;
+    if (xmasAudioEl) {
+      try { xmasAudioEl.pause(); xmasAudioEl.currentTime = 0; } catch {}
+    }
   }
 
   function toggleMusicBox() {
     if (state.musicPlaying) {
-      state.musicPlaying = false;
-      if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      stopMusicBox();
+      showToast(t('musicStopped'));
       render();
       return;
     }
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const wavUrl = buildChristmasWavUrl();
+      if (!xmasAudioEl) {
+        xmasAudioEl = new Audio(wavUrl);
+        xmasAudioEl.loop = true;
+        xmasAudioEl.volume = 0.8;
+        xmasAudioEl.setAttribute('playsinline', '');
+      }
+      const p = xmasAudioEl.play();
       state.musicPlaying = true;
-      noteCursor = 0;
-      scheduleNextMusicNote();
+      showToast(t('musicStarted'));
       render();
-    } catch {}
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          state.musicPlaying = false;
+          render();
+        });
+      }
+    } catch {
+      state.musicPlaying = false;
+      render();
+    }
   }
 
   function spawnSparkles(x, y, count = 8) {
@@ -783,6 +864,12 @@
           </button>
 
           <div class="sb-header-actions">
+            ${window.SB_CHRISTMAS_THEME !== false ? `
+              <button class="sb-nav-btn sb-xmas-toggle-nav ${state.xmasUserEnabled ? '' : 'is-off'}" data-action="toggle-xmas-theme" title="${esc(state.xmasUserEnabled ? t('xmasToggleOff') : t('xmasToggleOn'))}">
+                ${ICONS.pine}
+                <span class="sb-hide-xs">${esc(state.xmasUserEnabled ? t('xmasToggleOn') : t('xmasToggleOff'))}</span>
+              </button>
+            ` : ''}
             <div class="sb-lang-switch" role="group" aria-label="Language">
               <button class="sb-lang-btn ${state.lang === 'zh' ? 'active' : ''}" data-action="set-lang" data-lang="zh">中文</button>
               <button class="sb-lang-btn ${state.lang === 'th' ? 'active' : ''}" data-action="set-lang" data-lang="th">ไทย</button>
@@ -2100,6 +2187,19 @@
     else if (action === 'close-gift' || action === 'close-gift-backdrop') { state.showGiftModal = false; render(); }
     else if (action === 'toggle-snow') { state.snowEnabled = !state.snowEnabled; spawnSparkles(e.clientX, e.clientY, 6); render(); }
     else if (action === 'toggle-music') { spawnSparkles(e.clientX, e.clientY, 8); toggleMusicBox(); }
+    else if (action === 'toggle-xmas-theme') {
+      state.xmasUserEnabled = !state.xmasUserEnabled;
+      try { localStorage.setItem('sb_xmas_pref', state.xmasUserEnabled ? '1' : '0'); } catch {}
+      if (!state.xmasUserEnabled) {
+        stopMusicBox();
+        state.showGiftModal = false;
+        showToast(t('xmasSwitchedOff'));
+      } else {
+        showToast(t('xmasSwitchedOn'));
+      }
+      render();
+      if (state.xmasUserEnabled) spawnSparkles(e.clientX, e.clientY, 12);
+    }
     else if (action === 'tap-snowman') {
       spawnSparkles(e.clientX, e.clientY, 14);
       const list = t('snowmanBlessings').split('|');

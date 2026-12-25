@@ -1554,3 +1554,17 @@ img { display: block; max-width: 100%; }
   .sb-sleigh-runner, .sb-xmas-snowman { animation: none !important; }
   .sb-sleigh-track { display: none; }
 }
+
+.sb-xmas-toggle-nav {
+  border-color: rgba(247, 228, 182, 0.42);
+  background: rgba(153, 34, 45, 0.45);
+  color: #fff6e2;
+}
+.sb-xmas-toggle-nav.is-off {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(244, 243, 235, 0.25);
+  color: rgba(244, 243, 235, 0.9);
+}
+.sb-xmas-toggle-nav:hover {
+  background: rgba(182, 43, 56, 0.65);
+}
