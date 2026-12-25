@@ -1396,3 +1396,161 @@ img { display: block; max-width: 100%; }
   }
   .sb-snow-global { display: none; }
 }
+
+
+/* ==========================================================================
+   Extra Grand Christmas Wonderland Delights (Sleigh, Snowman, Snowdrifts, Bow, Sparkles)
+   ========================================================================== */
+
+/* Flying Santa's Sleigh & Reindeer across Hero Sky */
+.sb-sleigh-track {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 0;
+  height: 54px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.sb-sleigh-runner {
+  position: absolute;
+  top: 4px;
+  left: -240px;
+  width: 210px;
+  opacity: 0.72;
+  filter: drop-shadow(0 0 8px rgba(247, 228, 182, 0.55));
+  animation: sb-sleigh-fly 26s linear infinite;
+}
+@keyframes sb-sleigh-fly {
+  0% { transform: translate3d(0, 8px, 0) rotate(-3deg); opacity: 0; }
+  6% { opacity: 0.78; }
+  50% { transform: translate3d(calc(55vw + 120px), -6px, 0) rotate(1deg); opacity: 0.82; }
+  92% { opacity: 0.7; }
+  100% { transform: translate3d(calc(100vw + 280px), 6px, 0) rotate(-2deg); opacity: 0; }
+}
+
+/* Cute Countdown Pill in Top Ribbon */
+.sb-xmas-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(24, 37, 23, 0.35);
+  border: 1px solid rgba(247, 228, 182, 0.35);
+  color: #f9eac7;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Music Box Playing Pulse */
+.sb-xmas-mini-btn.music-on {
+  background: linear-gradient(135deg, #2b4c29 0%, #3d693a 100%);
+  border-color: #f7e4b6;
+  color: #fff8e6;
+  box-shadow: 0 0 12px rgba(247, 228, 182, 0.45);
+}
+
+/* Cute Red Velvet Ribbon Bow on Hero WeChat Concierge Card */
+.sb-xmas .sb-hero-wechat-bar {
+  position: relative;
+}
+.sb-wechat-bow {
+  position: absolute;
+  top: -13px;
+  right: -11px;
+  width: 34px;
+  height: 28px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(104, 20, 28, 0.32));
+  transform: rotate(12deg);
+}
+
+/* Soft Scalloped Snowdrifts + Holly Sprigs on Search Card */
+.sb-xmas .sb-search-card {
+  position: relative;
+  overflow: visible;
+}
+.sb-search-snowcap {
+  position: absolute;
+  top: -9px;
+  left: 18px;
+  right: 18px;
+  height: 16px;
+  pointer-events: none;
+  z-index: 3;
+}
+.sb-search-holly {
+  position: absolute;
+  top: -13px;
+  right: 22px;
+  width: 36px;
+  height: 26px;
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 2px 4px rgba(24, 37, 23, 0.2));
+}
+
+/* Frosted Golden Lace Top Trim on Property Cards */
+.sb-xmas .sb-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #3a5336 0%, #c9a252 35%, #99222d 65%, #c9a252 100%);
+  z-index: 4;
+  opacity: 0.85;
+}
+
+/* Cute Interactive Snowman Widget (Bottom-Left on Desktop) */
+.sb-xmas-snowman {
+  display: none;
+  position: fixed;
+  left: 14px;
+  bottom: 16px;
+  z-index: 70;
+  width: 56px;
+  height: 64px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  filter: drop-shadow(0 8px 16px rgba(20, 32, 19, 0.25));
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: sb-snowman-sway 4.2s ease-in-out infinite;
+}
+.sb-xmas-snowman:hover {
+  transform: scale(1.12) translateY(-3px);
+}
+.sb-xmas-snowman:active {
+  transform: scale(0.95);
+}
+@keyframes sb-snowman-sway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+@media (min-width: 1360px) {
+  .sb-xmas-snowman { display: block; }
+}
+
+/* Tap / Click Golden Star Sparkle Burst */
+.sb-pop-spark {
+  position: fixed;
+  pointer-events: none;
+  z-index: 250;
+  font-size: 13px;
+  line-height: 1;
+  animation: sb-spark-fly 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes sb-spark-fly {
+  0% { transform: translate(0, 0) scale(0.5) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(1.15) rotate(140deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-sleigh-runner, .sb-xmas-snowman { animation: none !important; }
+  .sb-sleigh-track { display: none; }
+}

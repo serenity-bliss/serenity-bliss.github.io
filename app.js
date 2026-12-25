@@ -26,6 +26,7 @@
     check: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>',
     snowflake: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5L4.9 17.5M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>',
     pine: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 6 10h3.5L5 17h14l-4.5-7H18L12 2zM12 17v5"/></svg>',
+    music: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
     gift: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
     sparkle: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4L12 2z"/></svg>',
     zoom: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>'
@@ -89,6 +90,8 @@
     showWechatModal: false,
     showGiftModal: false,
     snowEnabled: true,
+    musicPlaying: false,
+    wishIndex: 0,
     wechatContextCode: '',
     toastMsg: '',
     toastTimer: null
@@ -397,10 +400,15 @@
       <div class="sb-xmas-ribbon" role="banner">
         <span class="sb-xmas-ribbon-star">${ICONS.pine}</span>
         <span>${esc(t('xmasRibbon'))}</span>
+        ${getDaysToNewYear() > 0 ? `<span class="sb-xmas-countdown">${ICONS.sparkle} ${esc(t('countdownText', { d: getDaysToNewYear() }))}</span>` : ''}
         <span class="sb-xmas-ribbon-actions">
           <button type="button" class="sb-xmas-mini-btn gift" data-action="open-gift">
             <span class="sb-gift-wiggle">${ICONS.gift}</span>
             <span>${esc(t('giftBtnLabel'))}</span>
+          </button>
+          <button type="button" class="sb-xmas-mini-btn ${state.musicPlaying ? 'music-on' : ''}" data-action="toggle-music">
+            ${ICONS.music}
+            <span>${esc(state.musicPlaying ? t('musicOn') : t('musicOff'))}</span>
           </button>
           <button type="button" class="sb-xmas-mini-btn" data-action="toggle-snow">
             ${ICONS.snowflake}
@@ -553,6 +561,214 @@
           </div>
         </div>
       </div>
+    `;
+  }
+
+
+  /* Pure Web Audio Celesta Music Box (Zero external files) */
+  let audioCtx = null;
+  let musicTimer = null;
+  let noteCursor = 0;
+  // Gentle "We Wish You a Merry Christmas" + "Jingle Bells" music box notes [freqHz, beats]
+  const XMAS_MELODY = [
+    [392.00, 1], [523.25, 1], [523.25, 0.5], [587.33, 0.5], [523.25, 0.5], [493.88, 0.5],
+    [440.00, 1], [440.00, 1], [440.00, 1],
+    [587.33, 1], [587.33, 0.5], [659.25, 0.5], [587.33, 0.5], [523.25, 0.5],
+    [493.88, 1], [392.00, 1], [392.00, 1],
+    [659.25, 1], [659.25, 0.5], [698.46, 0.5], [659.25, 0.5], [587.33, 0.5],
+    [523.25, 1], [440.00, 1], [392.00, 0.5], [392.00, 0.5],
+    [440.00, 1], [587.33, 1], [493.88, 1], [523.25, 2], [0, 1],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [659.25, 1], [659.25, 2],
+    [659.25, 1], [783.99, 1], [523.25, 1.5], [587.33, 0.5], [659.25, 3], [0, 1]
+  ];
+
+  function playMusicBoxNote(freq) {
+    if (!audioCtx || !freq) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const overtone = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const overGain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    overtone.type = 'triangle';
+    overtone.frequency.setValueAtTime(freq * 2, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.085, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.15);
+    overGain.gain.setValueAtTime(0.0001, now);
+    overGain.gain.exponentialRampToValueAtTime(0.022, now + 0.01);
+    overGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+    osc.connect(gain);
+    overtone.connect(overGain);
+    overGain.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + 1.2);
+    overtone.stop(now + 0.5);
+  }
+
+  function scheduleNextMusicNote() {
+    if (!state.musicPlaying) return;
+    const [freq, beats] = XMAS_MELODY[noteCursor % XMAS_MELODY.length];
+    noteCursor++;
+    playMusicBoxNote(freq);
+    musicTimer = setTimeout(scheduleNextMusicNote, beats * 390);
+  }
+
+  function toggleMusicBox() {
+    if (state.musicPlaying) {
+      state.musicPlaying = false;
+      if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      render();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      state.musicPlaying = true;
+      noteCursor = 0;
+      scheduleNextMusicNote();
+      render();
+    } catch {}
+  }
+
+  function spawnSparkles(x, y, count = 8) {
+    if (!isChristmasMode()) return;
+    const glyphs = ['✦', '❄', '✧', '★'];
+    const colors = ['#f7e4b6', '#d8ae5d', '#ffffff', '#e46370'];
+    for (let i = 0; i < count; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'sb-pop-spark';
+      sp.textContent = glyphs[i % glyphs.length];
+      sp.style.left = x + 'px';
+      sp.style.top = y + 'px';
+      sp.style.color = colors[i % colors.length];
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = 26 + Math.random() * 44;
+      sp.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+      sp.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 14) + 'px');
+      document.body.appendChild(sp);
+      setTimeout(() => sp.remove(), 760);
+    }
+  }
+
+  function getDaysToNewYear() {
+    const now = new Date();
+    const target = new Date(2027, 0, 1);
+    const diff = Math.ceil((target.getTime() - now.getTime()) / 86400000);
+    return diff > 0 && diff <= 31 ? diff : 0;
+  }
+
+  function renderSantaSleigh() {
+    if (!isChristmasMode()) return '';
+    return `
+      <div class="sb-sleigh-track" aria-hidden="true">
+        <svg class="sb-sleigh-runner" viewBox="0 0 240 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Sparkle Trail -->
+          <circle cx="10" cy="34" r="1.8" fill="#f7e4b6" opacity="0.55"/>
+          <circle cx="24" cy="29" r="2.2" fill="#f7e4b6" opacity="0.7"/>
+          <circle cx="38" cy="36" r="1.5" fill="#fff7e2" opacity="0.8"/>
+          <!-- Sleigh + Santa Silhouette -->
+          <path d="M52 38 C56 44 86 44 96 36 L101 27 C95 31 85 33 76 32 L72 22 C66 23 61 28 57 32 Z" fill="#f7e4b6"/>
+          <path d="M49 44 C64 47 92 46 105 39" stroke="#f7e4b6" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="71" cy="18" r="4.5" fill="#f7e4b6"/>
+          <path d="M67 15 L74 10 L77 15 Z" fill="#d94553"/>
+          <circle cx="78" cy="10" r="1.6" fill="#fffaf0"/>
+          <!-- Reins -->
+          <path d="M98 30 Q126 33 152 27 M98 30 Q148 31 198 25" stroke="#f7e4b6" stroke-width="1" opacity="0.7"/>
+          <!-- Reindeer 1 -->
+          <g fill="#f7e4b6">
+            <ellipse cx="148" cy="31" rx="11" ry="5.5"/>
+            <path d="M156 29 L163 20 L169 22 L162 30 Z"/>
+            <path d="M162 20 L160 13 M162 16 L165 14 M165 20 L168 14" stroke="#f7e4b6" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M141 35 L136 44 M146 35 L145 45 M153 35 L157 44 M156 34 L163 42" stroke="#f7e4b6" stroke-width="1.7" stroke-linecap="round"/>
+          </g>
+          <!-- Reindeer 2 (Rudolph with glowing red nose!) -->
+          <g fill="#f7e4b6">
+            <ellipse cx="198" cy="27" rx="11.5" ry="5.8"/>
+            <path d="M206 25 L214 16 L221 18 L212 26 Z"/>
+            <path d="M213 16 L211 9 M213 12 L216 10 M216 16 L220 10" stroke="#f7e4b6" stroke-width="1.3" stroke-linecap="round"/>
+            <path d="M191 31 L186 40 M196 31 L195 41 M203 31 L208 40 M207 30 L214 38" stroke="#f7e4b6" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="222" cy="18.5" r="2.4" fill="#ff4d5e"/>
+          </g>
+        </svg>
+      </div>
+    `;
+  }
+
+  function renderWechatBowSvg() {
+    if (!isChristmasMode()) return '';
+    return `
+      <svg class="sb-wechat-bow" viewBox="0 0 44 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M22 15 C14 5 4 7 6 15 C8 21 16 19 22 16 Z" fill="#a82430" stroke="#f7e4b6" stroke-width="1"/>
+        <path d="M22 15 C30 5 40 7 38 15 C36 21 28 19 22 16 Z" fill="#b82936" stroke="#f7e4b6" stroke-width="1"/>
+        <path d="M20 17 L11 31 L16 28 L21 20 Z" fill="#8f1e28"/>
+        <path d="M24 17 L33 31 L28 28 L23 20 Z" fill="#8f1e28"/>
+        <circle cx="22" cy="16" r="4" fill="#d8ae5d" stroke="#fff4d6" stroke-width="1"/>
+      </svg>
+    `;
+  }
+
+  function renderSearchSnowCap() {
+    if (!isChristmasMode()) return '';
+    return `
+      <svg class="sb-search-snowcap" viewBox="0 0 600 18" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M0 10 Q18 2 38 9 T82 8 T126 10 Q144 4 162 11 L162 15 L0 15 Z" fill="#ffffff" opacity="0.96"/>
+        <path d="M440 11 Q465 3 492 9 T546 7 T600 11 L600 15 L440 15 Z" fill="#ffffff" opacity="0.96"/>
+      </svg>
+      <svg class="sb-search-holly" viewBox="0 0 44 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M22 16 C16 8 7 8 4 14 C10 16 14 21 21 18 Z" fill="#2f5a2e" stroke="#f7e4b6" stroke-width="0.8"/>
+        <path d="M22 16 C28 8 37 8 40 14 C34 16 30 21 23 18 Z" fill="#3a6b38" stroke="#f7e4b6" stroke-width="0.8"/>
+        <circle cx="22" cy="16" r="3.2" fill="#b62b38"/>
+        <circle cx="18.5" cy="19.5" r="2.7" fill="#99222d"/>
+        <circle cx="25.5" cy="19.5" r="2.7" fill="#c93341"/>
+        <circle cx="21" cy="14.8" r="0.9" fill="#ffd8dc"/>
+      </svg>
+    `;
+  }
+
+  function renderCuteSnowman() {
+    if (!isChristmasMode()) return '';
+    return `
+      <button type="button" class="sb-xmas-snowman" data-action="tap-snowman" title="${esc(t('snowmanTooltip'))}" aria-label="${esc(t('snowmanTooltip'))}">
+        <svg viewBox="0 0 70 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Bottom Body -->
+          <circle cx="35" cy="56" r="19" fill="#fffdf8" stroke="#d8cfc0" stroke-width="1.6"/>
+          <!-- Buttons -->
+          <circle cx="35" cy="51" r="2" fill="#3a5336"/>
+          <circle cx="35" cy="59" r="2" fill="#3a5336"/>
+          <!-- Twig Arms -->
+          <path d="M18 50 L6 42 M11 45 L9 39" stroke="#7a5436" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M52 50 L63 41 M58 45 L61 38" stroke="#7a5436" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Tiny Golden Star in Hand -->
+          <path d="M63 34 l1.6 4 4.2 1.4-4.2 1.4-1.6 4-1.6-4-4.2-1.4 4.2-1.4z" fill="#e5b85c"/>
+          <!-- Head -->
+          <circle cx="35" cy="30" r="13" fill="#fffdf8" stroke="#d8cfc0" stroke-width="1.6"/>
+          <!-- Rosy Cheeks -->
+          <circle cx="27.5" cy="32" r="2.3" fill="#f3a8b0" opacity="0.7"/>
+          <circle cx="42.5" cy="32" r="2.3" fill="#f3a8b0" opacity="0.7"/>
+          <!-- Eyes -->
+          <circle cx="30.5" cy="27.5" r="1.7" fill="#1f281e"/>
+          <circle cx="39.5" cy="27.5" r="1.7" fill="#1f281e"/>
+          <!-- Cute Carrot Nose -->
+          <path d="M35 29.5 L42.5 31.5 L35 33 Z" fill="#e67e36"/>
+          <!-- Smile -->
+          <path d="M31 35 Q35 38 39 35" stroke="#1f281e" stroke-width="1.4" stroke-linecap="round"/>
+          <!-- Velvet Burgundy Scarf -->
+          <rect x="22" y="39" width="26" height="5.5" rx="2.7" fill="#99222d" stroke="#f7e4b6" stroke-width="0.9"/>
+          <path d="M40 43 L45 54 L39 55 L36 44 Z" fill="#b62b38" stroke="#f7e4b6" stroke-width="0.8"/>
+          <!-- Luxury Mini Top Hat -->
+          <rect x="21" y="17.5" width="28" height="3.5" rx="1.7" fill="#223420"/>
+          <rect x="25.5" y="7" width="19" height="11" rx="2" fill="#223420"/>
+          <rect x="25.5" y="14.5" width="19" height="3" fill="#99222d"/>
+          <circle cx="41" cy="16" r="1.5" fill="#f7e4b6"/>
+        </svg>
+      </button>
     `;
   }
 
@@ -741,6 +957,7 @@
 
     return `
       <section class="sb-hero">
+        ${renderSantaSleigh()}
         ${renderHangingOrnaments()}
         <div class="sb-container sb-hero-grid">
           <div>
@@ -764,6 +981,7 @@
             </div>
 
             <div class="sb-hero-wechat-bar">
+              ${renderWechatBowSvg()}
               <div class="sb-hero-qr-mini" data-action="open-wechat" title="${esc(t('scanQrShort'))}">
                 <img src="${esc(getQrImageUrl())}" alt="WeChat QR" />
               </div>
@@ -786,6 +1004,7 @@
       <main class="sb-container">
         <section id="sb-filter-section" class="sb-filter-shell" aria-label="Property Filters">
           <div class="sb-search-card">
+            ${renderSearchSnowCap()}
             <div class="sb-deal-row">
               <div class="sb-segmented" role="tablist">
                 <button class="sb-seg-btn ${f.deal === 'all' ? 'active' : ''}" data-action="set-deal" data-val="all">${esc(t('dealAll'))}</button>
@@ -957,6 +1176,7 @@
 
       ${state.compareIds.length > 0 ? renderCompareDock() : ''}
 
+      ${renderCuteSnowman()}
       <button class="sb-fab-wechat" data-action="open-wechat">
         ${ICONS.wechat}
         <span>${esc(t('scanQrShort'))}</span>
@@ -1876,9 +2096,17 @@
     }
     else if (action === 'open-wechat') { state.wechatContextCode = actEl.dataset.code || ''; state.showWechatModal = true; render(); }
     else if (action === 'close-wechat' || action === 'close-wechat-backdrop') { state.showWechatModal = false; render(); }
-    else if (action === 'open-gift') { state.showGiftModal = true; render(); }
+    else if (action === 'open-gift') { spawnSparkles(e.clientX, e.clientY, 12); state.showGiftModal = true; render(); }
     else if (action === 'close-gift' || action === 'close-gift-backdrop') { state.showGiftModal = false; render(); }
-    else if (action === 'toggle-snow') { state.snowEnabled = !state.snowEnabled; render(); }
+    else if (action === 'toggle-snow') { state.snowEnabled = !state.snowEnabled; spawnSparkles(e.clientX, e.clientY, 6); render(); }
+    else if (action === 'toggle-music') { spawnSparkles(e.clientX, e.clientY, 8); toggleMusicBox(); }
+    else if (action === 'tap-snowman') {
+      spawnSparkles(e.clientX, e.clientY, 14);
+      const list = t('snowmanBlessings').split('|');
+      const msg = list[state.wishIndex % list.length];
+      state.wishIndex++;
+      showToast(msg);
+    }
     else if (action === 'claim-gift') {
       const msg = state.lang === 'th'
         ? `Merry Christmas! ขอรับสิทธิ์บริการพิเศษช่วงคริสต์มาสจาก Serenity Bliss (นัดชมทรัพย์ / วิดีโอคอลดูห้อง) — WeChat: ${state.settings.wechat_id}`
