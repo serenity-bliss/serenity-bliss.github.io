@@ -898,9 +898,9 @@
   function renderHeroMosaic() {
     const visible = getVisibleProperties();
     const picks = [
-      visible.find((p) => p.code === 'SB-C02') || visible[0],
-      visible.find((p) => p.code === 'SB-H01') || visible[1],
-      visible.find((p) => p.code === 'SB-C03') || visible[2]
+      visible.find((p) => p.code === 'SB-2606') || visible[0],
+      visible.find((p) => p.code === 'SB-2608') || visible[1],
+      visible.find((p) => p.code === 'SB-2602') || visible[2]
     ].filter(Boolean);
     if (!picks.length) return '';
 
@@ -1005,7 +1005,9 @@
           </div>
           <div class="sb-card-bottom-meta">
             <span class="sb-code-pill">${esc(p.code)}</span>
-            ${isChristmasMode() && p.featured ? `<span class="sb-xmas-bow-badge">${ICONS.sparkle} ${esc(t('holidayPick'))}</span>` : (p.images.length > 1 ? `<span class="sb-code-pill">${p.images.length} ${state.lang === 'zh' ? '张实拍' : (state.lang === 'th' ? 'รูปจริง' : 'photos')}</span>` : '')}
+            ${p.photo_preview
+              ? `<span class="sb-code-pill sb-preview-pill">${esc(t('previewPhotoBadge'))}</span>`
+              : (isChristmasMode() && p.featured ? `<span class="sb-xmas-bow-badge">${ICONS.sparkle} ${esc(t('holidayPick'))}</span>` : (p.images.length > 1 ? `<span class="sb-code-pill">${p.images.length} ${state.lang === 'zh' ? '张实拍' : (state.lang === 'th' ? 'รูปจริง' : 'photos')}</span>` : ''))}
           </div>
         </div>
         <div class="sb-card-body">
@@ -1425,6 +1427,12 @@
                     <img src="${esc(imgUrl)}" alt="Thumbnail ${i + 1}" />
                   </button>
                 `).join('')}
+              </div>
+            ` : ''}
+
+            ${p.photo_preview ? `
+              <div class="sb-preview-note">
+                <span>${esc(t('previewPhotoNote'))}</span>
               </div>
             ` : ''}
 
@@ -2282,7 +2290,10 @@
 
   async function bootstrap() {
     try {
-      const res = await fetch(window.SB_STATIC_PUBLIC ? './data/listings.json' : '/api/bootstrap');
+      const res = await fetch(
+        window.SB_STATIC_PUBLIC ? `./data/listings.json?t=${Date.now()}` : '/api/bootstrap',
+        window.SB_STATIC_PUBLIC ? { cache: 'no-store' } : undefined
+      );
       const data = await res.json();
       state.settings = { ...state.settings, ...(data.settings || {}) };
       state.properties = Array.isArray(data.properties) ? data.properties : [];
