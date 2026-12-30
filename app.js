@@ -29,13 +29,20 @@
     music: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
     gift: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>',
     sparkle: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4L12 2z"/></svg>',
-    zoom: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>'
+    zoom: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>',
+    phoneDown: '<svg class="sb-ico sb-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v6m0 0-2.5-2.5M12 13.5l2.5-2.5M10.5 18h3"/></svg>'
   };
 
   const urlLang = new URLSearchParams(window.location.search).get('lang');
   const initialLang = ['zh', 'th', 'en'].includes(urlLang)
     ? urlLang
     : (localStorage.getItem('sb_lang') || ((navigator.language || '').toLowerCase().startsWith('th') ? 'th' : ((navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'zh')));
+
+  const uaStr = navigator.userAgent || '';
+  const isIosDevice = /iPhone|iPad|iPod/i.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isInAppBrowser = /MicroMessenger|Line\/|FBAN|FBAV|Instagram/i.test(uaStr);
+  const isStandaloneApp = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  let deferredInstallPrompt = null;
 
   const state = {
     lang: initialLang,
@@ -89,6 +96,9 @@
     bookingNote: '',
     showWechatModal: false,
     showGiftModal: false,
+    showInstallModal: false,
+    installTab: isIosDevice ? 'ios' : 'android',
+    isStandalone: isStandaloneApp(),
     xmasUserEnabled: (() => { try { const v = localStorage.getItem('sb_xmas_pref'); return v === null ? true : v === '1'; } catch { return true; } })(),
     snowEnabled: true,
     musicPlaying: false,
@@ -568,6 +578,52 @@
     `;
   }
 
+  function renderInstallModal() {
+    if (!state.showInstallModal) return '';
+    const isIosTab = state.installTab === 'ios';
+    const steps = isIosTab
+      ? [t('pwaIosStep1'), t('pwaIosStep2'), t('pwaIosStep3')]
+      : [t('pwaAndStep1'), t('pwaAndStep2'), t('pwaAndStep3')];
+    return `
+      <div class="sb-modal-backdrop" data-action="close-install-backdrop">
+        <div class="sb-modal compact" role="dialog" aria-modal="true" data-stop="1">
+          <div class="sb-pwa-modal-head">
+            <button class="sb-close-btn" data-action="close-install" aria-label="Close">&times;</button>
+            <div class="sb-pwa-icon-showcase">
+              <img src="${esc(assetUrl('/images/icon-192.png'))}" alt="Serenity Bliss App Icon" />
+            </div>
+            <h2 style="margin:0 0 4px;font-size:18px;color:#fff8ea;">${esc(t('pwaModalTitle'))}</h2>
+            <div style="font-size:12.2px;color:rgba(247,228,182,0.92);">${esc(t('pwaModalSub'))}</div>
+          </div>
+          <div class="sb-modal-body" style="text-align:center;">
+            ${isInAppBrowser ? `<div class="sb-pwa-warn">${esc(t('pwaInAppWarn'))}</div>` : ''}
+            ${deferredInstallPrompt ? `
+              <button type="button" class="sb-btn sb-btn-wechat" style="width:100%;margin-bottom:10px;" data-action="trigger-native-install">
+                ${ICONS.phoneDown} ${esc(t('pwaNativeBtn'))}
+              </button>
+            ` : ''}
+            <div class="sb-pwa-tabs" role="tablist">
+              <button type="button" class="sb-pwa-tab ${isIosTab ? 'active' : ''}" data-action="set-install-tab" data-tab="ios">${esc(t('pwaTabIos'))}</button>
+              <button type="button" class="sb-pwa-tab ${!isIosTab ? 'active' : ''}" data-action="set-install-tab" data-tab="android">${esc(t('pwaTabAndroid'))}</button>
+            </div>
+            <div class="sb-pwa-steps">
+              ${steps.map((s, idx) => `
+                <div class="sb-pwa-step">
+                  <span class="sb-pwa-step-num">${idx + 1}</span>
+                  <span>${esc(s)}</span>
+                </div>
+              `).join('')}
+            </div>
+            <button type="button" class="sb-btn sb-btn-outline" style="width:100%;" data-action="copy-app-link">
+              ${ICONS.copy} ${esc(t('pwaCopyLinkBtn'))}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+
 
   /* iOS/WeChat-Safe Polyphonic HTML5 <audio> Christmas Music Box (In-Memory 16-bit WAV, Zero External Files) */
   let xmasAudioEl = null;
@@ -864,6 +920,12 @@
           </button>
 
           <div class="sb-header-actions">
+            ${!state.isStandalone && state.view === 'public' ? `
+              <button class="sb-nav-btn sb-pwa-nav-btn" data-action="open-install" title="${esc(t('pwaBtnShort'))}">
+                ${ICONS.phoneDown}
+                <span class="sb-hide-xs">${esc(t('pwaBtnShort'))}</span>
+              </button>
+            ` : ''}
             ${window.SB_CHRISTMAS_THEME !== false ? `
               <button class="sb-nav-btn sb-xmas-toggle-nav ${state.xmasUserEnabled ? '' : 'is-off'}" data-action="toggle-xmas-theme" title="${esc(state.xmasUserEnabled ? t('xmasToggleOff') : t('xmasToggleOn'))}">
                 ${ICONS.pine}
@@ -1083,7 +1145,12 @@
                 <button class="sb-btn sb-btn-outline sb-btn-xs" data-action="copy-wechat">${ICONS.copy}</button>
               </div>
             </div>
-            ${isChristmasMode() ? `<div><button type="button" class="sb-hero-gift-pill" data-action="open-gift"><span class="sb-gift-wiggle">${ICONS.gift}</span><span>${esc(t('giftBtnLabel'))}</span><span>&rarr;</span></button></div>` : ''}
+            ${(isChristmasMode() || !state.isStandalone) ? `
+              <div class="sb-hero-action-row">
+                ${isChristmasMode() ? `<button type="button" class="sb-hero-gift-pill" data-action="open-gift"><span class="sb-gift-wiggle">${ICONS.gift}</span><span>${esc(t('giftBtnLabel'))}</span><span>&rarr;</span></button>` : ''}
+                ${!state.isStandalone ? `<button type="button" class="sb-hero-pwa-pill" data-action="open-install">${ICONS.phoneDown}<span>${esc(t('pwaHeroPill'))}</span></button>` : ''}
+              </div>
+            ` : ''}
           </div>
 
           ${renderHeroMosaic()}
@@ -1258,6 +1325,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
             <span>WeChat: <strong style="color:#fdfcf7;">${esc(state.settings.wechat_id)}</strong></span>
+            ${!state.isStandalone ? `<button class="sb-nav-btn sb-pwa-nav-btn" data-action="open-install">${ICONS.phoneDown} ${esc(t('pwaBtnShort'))}</button>` : ''}
             <button class="sb-nav-btn wechat" data-action="open-wechat">${ICONS.qr} ${esc(t('scanQrShort'))}</button>
           </div>
         </div>
@@ -1857,6 +1925,7 @@
       ${renderCompareModal()}
       ${renderWechatModal()}
       ${renderGiftModal()}
+      ${renderInstallModal()}
       ${renderLightbox()}
     `;
     bindDynamicInputs();
@@ -2276,11 +2345,70 @@
       if (res.ok) { state.properties = state.properties.filter((x) => x.id !== actEl.dataset.id); render(); }
     }
     else if (action === 'admin-logout') { await fetch('/api/admin/logout', { method: 'POST' }); state.isAdmin = false; render(); }
+    else if (action === 'open-install') {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            deferredInstallPrompt = null;
+          }
+        } catch {
+          state.showInstallModal = true;
+        }
+        render();
+      } else {
+        state.showInstallModal = true;
+        render();
+      }
+    }
+    else if (action === 'trigger-native-install') {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            deferredInstallPrompt = null;
+            state.showInstallModal = false;
+          }
+        } catch {}
+        render();
+      }
+    }
+    else if (action === 'set-install-tab') {
+      state.installTab = actEl.dataset.tab === 'android' ? 'android' : 'ios';
+      render();
+    }
+    else if (action === 'copy-app-link') {
+      const shareUrl = (window.SB_STATIC_PUBLIC && location.protocol.startsWith('http'))
+        ? `${location.origin}${location.pathname}`
+        : 'https://serenity-bliss.github.io/';
+      copyText(shareUrl, t('pwaLinkCopied'));
+    }
+    else if (action === 'close-install' || action === 'close-install-backdrop') {
+      state.showInstallModal = false;
+      render();
+    }
+  });
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    render();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    state.isStandalone = true;
+    state.showInstallModal = false;
+    showToast(t('pwaInstalledToast'));
+    render();
   });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (state.lightboxSrc) { state.lightboxSrc = ''; render(); }
+      else if (state.showInstallModal) { state.showInstallModal = false; render(); }
       else if (state.showGiftModal) { state.showGiftModal = false; render(); }
       else if (state.showWechatModal) { state.showWechatModal = false; render(); }
       else if (state.showCompareModal) { state.showCompareModal = false; render(); }
@@ -2289,6 +2417,13 @@
   });
 
   async function bootstrap() {
+    if (
+      window.SB_STATIC_PUBLIC &&
+      'serviceWorker' in navigator &&
+      (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')
+    ) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
     try {
       const res = await fetch(
         window.SB_STATIC_PUBLIC ? `./data/listings.json?t=${Date.now()}` : '/api/bootstrap',
@@ -2306,3 +2441,4 @@
 
   bootstrap();
 })();
+
